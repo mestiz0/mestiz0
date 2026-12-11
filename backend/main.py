@@ -12,7 +12,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 from dotenv import load_dotenv
@@ -44,6 +44,13 @@ import edge_sync
 import update_check
 
 load_dotenv()
+# The Mac app keeps its settings file outside the app bundle (in Application Support) and names it
+# here. Values already in the environment win, the same as with backend/.env.
+if os.getenv("JOURNAL_ENV_FILE"):
+    load_dotenv(os.getenv("JOURNAL_ENV_FILE"))
+
+# Set by the Mac app: a production build of the frontend, served by this backend on the same port.
+FRONTEND_BUILD_DIR = os.getenv("FRONTEND_BUILD_DIR", "")
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploads")
 
@@ -154,7 +161,15 @@ async def global_exception_handler(request, exc):
 
 @app.get("/")
 def health():
+    if FRONTEND_BUILD_DIR:
+        return FileResponse(Path(FRONTEND_BUILD_DIR) / "index.html")
     return {"status": "ok"}
+
+
+@app.get("/api/health")
+def api_health():
+    # The Mac app looks for "app" to tell this journal from anything else on its port.
+    return {"status": "ok", "app": "trading-journal-ai"}
 
 
 # ── Goals ──────────────────────────────────────────────────────────────────────
@@ -2582,3 +2597,8 @@ async def brain_chat(
         return {"response": response_text}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# The Mac app's frontend. Mounted last so every API route above takes precedence.
+if FRONTEND_BUILD_DIR:
+    app.mount("/", StaticFiles(directory=FRONTEND_BUILD_DIR, html=True), name="frontend")

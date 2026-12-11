@@ -308,6 +308,8 @@ Natural and Pro terminal. Only colors, fonts and chart style change; every page 
 
 Pick one. Every install starts on http://localhost:3010.
 
+**On a Mac?** There is also a double-click app: see [macos/README.md](macos/README.md).
+
 ### Option 1: Docker, one command
 
 Needs [Git](https://git-scm.com/downloads) and [Docker Desktop](https://www.docker.com/products/docker-desktop/)
